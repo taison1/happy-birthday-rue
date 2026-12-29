@@ -37,6 +37,15 @@ h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
 #sheet{position:fixed;inset:0;z-index:4;overflow-y:auto;background:#080301e6;padding:56px 8px 30px}
 #sheet #letter{margin:auto}
 #close{position:fixed;top:10px;right:14px;z-index:7;font-size:1.6rem;background:none;border:0;color:#f8e2b0}
+#world{position:absolute;inset:0;transform-origin:52% 78%;transition:transform 14s ease-out}
+.lit #world{transform:scale(1.14)}
+#glow{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:soft-light;background:radial-gradient(circle at var(--x) var(--y),#ffb45a,transparent 65%)}
+.lit #glow{opacity:1;animation:glow 1.3s infinite}
+@keyframes glow{0%,100%{opacity:1}23%{opacity:.6}41%{opacity:.95}67%{opacity:.7}83%{opacity:.9}}
+.wish #wick{display:block}
+.wish #say{top:12%;bottom:auto;font-size:2.6rem}
+.smoke{position:absolute;width:10px;height:26px;border-radius:50%;background:#ddd6;filter:blur(5px);pointer-events:none}
+#wishbtn{display:block;margin:10px auto 0;font:700 1.4rem Caveat,cursive;background:#6b2a1c;color:#fbeccb;border:0;border-radius:30px;padding:10px 24px}
 </style>
 </head>
 <body>
@@ -51,7 +60,7 @@ h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
   <p id="hint">Scroll down ↓</p>
 </section>
 
-<section class="hide" id="second"><svg id="scene" viewBox="0 0 390 780" preserveAspectRatio="xMidYMid slice">
+<section class="hide" id="second"><div id="world"><svg id="scene" viewBox="0 0 390 780" preserveAspectRatio="xMidYMid slice">
 <defs><pattern id="wall" width="56" height="70" patternUnits="userSpaceOnUse"><rect width="56" height="70" fill="#35301f"/><path d="M28 6C44 18 44 30 28 36C12 30 12 18 28 6ZM28 36v26M28 50q-18-2-22-16M28 50q18-2 22-16M0 62q12 8 28 0q16 8 28 0" fill="none" stroke="#8b7a4a" stroke-width="2" opacity=".55"/></pattern>
 <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6a3418"/><stop offset="1" stop-color="#1d0c05"/></linearGradient>
 <filter id="grain"><feTurbulence baseFrequency=".008 .25" numOctaves="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 -.25"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>
@@ -70,7 +79,7 @@ h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
 <ellipse cx="280" cy="486" rx="38" ry="10" fill="#5a3b14"/><path d="M272 486q-4-30 4-44q-10-20 0-34h8q10 14 0 34q8 14 4 44Z" fill="#8c6526"/><ellipse cx="280" cy="406" rx="24" ry="6" fill="#a87c32"/>
 <rect x="271" y="286" width="18" height="120" fill="#eeddb0" rx="3"/><path d="M271 292q3 26 7 4q4 14 6-4" fill="#fff0c8"/><path d="M280 286v-11" stroke="#1a100a" stroke-width="2.5"/>
 </svg><div id="dark"></div>
-<div id="flame"></div><button id="wick" aria-label="Hold to light the candle"></button><p id="say" aria-live="polite">Hold your finger on the candle</p></section>
+<div id="glow"></div><div id="flame"></div></div><button id="wick" aria-label="Hold to light the candle"></button><p id="say" aria-live="polite">Hold your finger on the candle</p></section>
 <div id="sheet" class="hide"><button id="close" aria-label="Close the letter">✕</button><article id="letter" ><div class="text">
 <p>For Rue, on the first morning of the year.</p>
 <p>I hope this year is gentle with you, Rue,<br>As gentle as the heart you carry,<br>As soft as the kindness in your soul,<br>And as lovely as the little things you do without even knowing.</p>
@@ -80,7 +89,7 @@ h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
 <p>You've fought enough battles for one lifetime,<br>And if I could wish one thing upon you,<br>It would be a year that doesn't ask you to be brave,<br>A year that lets you simply be happy.</p>
 <p>So here's to another trip around the sun,<br>And to a new beginning on the very first day of it.</p>
 <p>Happy birthday, Rue.<br>May the year ahead be as gentle as you are.</p>
-  </div></article></div>
+  <button id="wishbtn">Make a wish ✨</button></div></article></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -116,22 +125,52 @@ function flowers(){
   }
 }
 
+let gather = null;
 function dust(){
   const cv = document.createElement('canvas'), c = cv.getContext('2d');
   cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6';
   document.body.appendChild(cv);
-  const p = Array.from({length: 110}, () => [Math.random(), Math.random(), .6 + Math.random()*2.2, Math.random()*6]);
+  const p = Array.from({length: 420}, () => ({x: Math.random()*innerWidth, y: Math.random()*innerHeight, r: .6 + Math.random()*1.8, ph: Math.random()*6}));
   (function frame(t){
-    const W = cv.width = innerWidth, H = cv.height = innerHeight;
-    for (const [x, y, r, ph] of p){
-      const px = x*W + Math.sin(t/1900 + ph)*22, py = ((y - t/60000*(r/2)) % 1 + 1) % 1 * H;
-      c.globalAlpha = .25 + .65*Math.abs(Math.sin(t/900 + ph));
+    const W = innerWidth, H = innerHeight;
+    if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+    c.clearRect(0, 0, W, H);
+    p.forEach((d, i) => {
+      if (gather){
+        const q = gather[i % gather.length];
+        d.x += (q[0] - d.x)*.025; d.y += (q[1] - d.y)*.025;
+      } else {
+        d.y -= d.r*.18; d.x += Math.sin(t/900 + d.ph)*.25;
+        if (d.y < 0) d.y = H;
+        if (i > 110) return;
+      }
+      c.globalAlpha = .35 + .6*Math.abs(Math.sin(t/900 + d.ph));
       c.shadowColor = '#ffc34d'; c.shadowBlur = 8; c.fillStyle = '#ffdc8a';
-      c.beginPath(); c.arc(px, py, r, 0, 7); c.fill();
-    }
+      c.beginPath(); c.arc(d.x + Math.sin(t/300 + d.ph), d.y, d.r, 0, 7); c.fill();
+    });
     requestAnimationFrame(frame);
   })(0);
 }
+// points that spell her name
+function spell(word){
+  const W = innerWidth, H = innerHeight, o = document.createElement('canvas'), c = o.getContext('2d');
+  o.width = W; o.height = H;
+  c.font = `700 ${Math.min(W*.46, 260)}px Caveat, cursive`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(word, W/2, H*.42);
+  const data = c.getImageData(0, 0, W, H).data, pts = [];
+  for (let y = 0; y < H; y += 5) for (let x = 0; x < W; x += 5) if (data[(y*W + x)*4 + 3] > 128) pts.push([x, y]);
+  return pts.sort(() => Math.random() - .5);
+}
+// match strike and candle crackle, made in the browser
+function noise(at, length, freq, vol){
+  if (!audio) return;
+  const n = Math.ceil(audio.sampleRate*length), buf = audio.createBuffer(1, n, audio.sampleRate), a = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) a[i] = (Math.random()*2 - 1)*Math.pow(1 - i/n, 2);
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = .8; g.gain.value = vol;
+  src.connect(f).connect(g).connect(audio.destination); src.start(audio.currentTime + at);
+}
+let crackle;
 // keep the flame on the wick at every screen size
 function place(){
   const m = $('scene').getScreenCTM(), r = $('second').getBoundingClientRect();
@@ -141,18 +180,46 @@ function place(){
 addEventListener('resize', () => { if (!$('second').classList.contains('hide')) place(); });
 let hold;
 function light(){
+  noise(0, .18, 3500, .5); noise(.15, .7, 1200, .35);
+  crackle = setInterval(() => { if (Math.random() < .5) noise(0, .03, 1800 + Math.random()*3000, .12); }, 180);
   $('second').classList.add('lit');
   music && music.gain.setTargetAtTime(.9, audio.currentTime, 1.2);
   dust();
   $('say').textContent = '';
   setTimeout(() => $('say').textContent = 'Tap the letter', 3500);
 }
-$('wick').onpointerdown = () => hold = setTimeout(light, 900);
+function blow(){
+  clearInterval(crackle);
+  noise(0, .9, 500, .45);
+  const room = $('second');
+  room.classList.remove('lit', 'wish');
+  $('wick').style.display = 'none'; $('say').textContent = '';
+  for (let i = 0; i < 7; i++){
+    const e = document.createElement('div'); e.className = 'smoke';
+    e.style.left = 'calc(var(--x) - 5px)'; e.style.top = 'calc(var(--y) - 30px)'; room.appendChild(e);
+    e.animate([{opacity:0, transform:'none'}, {opacity:.8, offset:.2}, {opacity:0, transform:`translate(${Math.sin(i*2)*40}px,-190px) scale(3.5)`}],
+      {duration:3200, delay:i*260, fill:'both'}).onfinish = () => e.remove();
+  }
+  music && music.gain.setTargetAtTime(.6, audio.currentTime, 2);
+  setTimeout(() => { gather = spell('Rue'); }, 2200);
+}
+function wish(){
+  $('sheet').classList.add('hide');
+  const room = $('second');
+  if (!room.classList.contains('lit')) return;
+  room.scrollIntoView();
+  $('world').style.transform = 'none'; $('world').style.transition = 'transform 2s';
+  room.classList.add('wish');
+  $('say').textContent = 'Make a wish';
+  $('wick').setAttribute('aria-label', 'Hold to blow out the candle');
+}
+$('wick').onpointerdown = () => hold = setTimeout(() => $('second').classList.contains('wish') ? blow() : light(), 900);
+$('wishbtn').onclick = wish;
 ['pointerup','pointercancel','pointerleave'].forEach(e => $('wick').addEventListener(e, () => clearTimeout(hold)));
-$('wick').onkeydown = e => { if (e.key === 'Enter') light(); };
+$('wick').onkeydown = e => { if (e.key === 'Enter') $('second').classList.contains('wish') ? blow() : light(); };
 $('wick').oncontextmenu = e => e.preventDefault();
 $('paper').onclick = () => { if ($('second').classList.contains('lit')) $('sheet').classList.remove('hide'); };
-$('close').onclick = () => $('sheet').classList.add('hide');
+$('close').onclick = wish;
 
 $('open').onclick = () => {
   startAudio();
