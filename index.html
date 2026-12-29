@@ -48,6 +48,13 @@ h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
 #wishbtn{display:block;margin:10px auto 0;font:700 1.4rem Caveat,cursive;background:#6b2a1c;color:#fbeccb;border:0;border-radius:30px;padding:10px 24px}
 #glow{mix-blend-mode:screen;background:radial-gradient(circle at var(--x) var(--y),#ffa84a55,#ff8a2a1c 40%,transparent 72%)}
 #dark{opacity:.82}.lit #dark{background:radial-gradient(circle at var(--x) var(--y),transparent 32%,#0a040155 68%,#050201c8 100%)}
+#hello{position:relative;background:linear-gradient(#2a0f2e 35%,#170819 68%,#070302)}
+#hint{max-width:300px}
+#hint span{display:block;font-size:2.2rem;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(10px)}}
+#second::before{content:"";position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(#070302,#07030200);z-index:1;pointer-events:none}
+.mote{position:absolute;border-radius:50%;background:#ffdc8a;box-shadow:0 0 9px 2px #ffc34d99;pointer-events:none;opacity:0;animation:fall linear infinite}
+@keyframes fall{15%{opacity:.9}80%{opacity:.6}100%{opacity:0;transform:translate(var(--dx),30vh)}}
 </style>
 </head>
 <body>
@@ -59,7 +66,7 @@ h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
 
 <section class="screen fade hide" id="hello">
   <h1>💗Happy birthday Rue💗</h1>
-  <p id="hint">Scroll down ↓</p>
+  <p id="hint">Scroll down, there’s a candle waiting for you<span>↓</span></p>
 </section>
 
 <section class="hide" id="second"><div id="world"><svg id="scene" viewBox="0 0 941 1672" preserveAspectRatio="xMidYMid slice">
@@ -208,6 +215,20 @@ $('wick').onkeydown = e => { if (e.key === 'Enter') $('second').classList.contai
 $('wick').oncontextmenu = e => e.preventDefault();
 $('paper').onclick = () => { if ($('second').classList.contains('lit')) $('sheet').classList.remove('hide'); };
 $('close').onclick = wish;
+
+// gold specks that lead the eye down into the room
+for (let i = 0; i < 34; i++){
+  const m = document.createElement('i'); m.className = 'mote';
+  const size = 2 + Math.random()*3 + 'px';
+  m.style.cssText = `width:${size};height:${size};left:${8 + Math.random()*84}%;top:${48 + Math.random()*40}%;animation-duration:${3 + Math.random()*4}s;animation-delay:${-Math.random()*6}s;--dx:${Math.random()*50 - 25}px`;
+  $('hello').appendChild(m);
+}
+// the greeting fades as the room comes into view
+addEventListener('scroll', () => {
+  const k = Math.max(0, 1 - scrollY/(innerHeight*.75));
+  $('hello').querySelector('h1').style.opacity = k;
+  $('hint').style.opacity = k;
+}, {passive: true});
 
 $('open').onclick = () => {
   startAudio();
